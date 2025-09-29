@@ -1,0 +1,81 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      OWNER: ${{ github.repository_owner }}
+      REPO: ${{ github.event.repository.name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: |
+            votechain-frontend/package-lock.json
+            votechain-hardhat/package-lock.json
+
+      - name: Compute basePath
+        id: bp
+        shell: bash
+        run: |
+          if [[ "${REPO}" == "${OWNER}.github.io" ]]; then
+            echo "base=" >> $GITHUB_OUTPUT
+          else
+            echo "base=/${REPO}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Install deps (frontend)
+        working-directory: votechain-frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Prepare static relayer keys
+        working-directory: votechain-frontend
+        shell: bash
+        run: |
+          mkdir -p public
+          if [ ! -f public/relayer-keys.json ]; then
+            echo '{"keys":[]}' > public/relayer-keys.json
+          fi
+
+      - name: Build frontend (static export)
+        working-directory: votechain-frontend
+        env:
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.bp.outputs.base }}
+        run: npm run build
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: votechain-frontend/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+

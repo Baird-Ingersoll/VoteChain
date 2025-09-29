@@ -1,0 +1,22 @@
+# Common ignores for both frontend and hardhat subprojects
+**/node_modules/
+**/.next/
+**/out/
+**/dist/
+**/artifacts/
+**/cache/
+**/coverage/
+**/coverage.json
+**/types/
+**/.DS_Store
+
+# See https://git-scm.com/docs/gitignore
+.DS_Store
+**/node_modules/
+**/.env
+**/.env.*
+**/dist/
+**/build/
+**/.next/
+**/out/
+**/coverage/
